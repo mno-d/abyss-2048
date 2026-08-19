@@ -223,6 +223,7 @@ On defeat:
 - 30% base chance to receive a random potion if a potion slot is available.
 - Present 3 distinct number-tile upgrade choices.
 - Player may take exactly 1 or SKIP.
+- SKIP grants +2 INSIGHT, turning immediate power into future event flexibility.
 
 Tile upgrades are intentionally simple, run-long numeric growth separate from relics:
 - A choice targets one merge-result value such as 4, 8, 16, 32, 64, or 128.
@@ -240,14 +241,16 @@ On defeat:
 - Gain INSIGHT.
 - Present 3 distinct relic choices.
 - Pick exactly 1 or SKIP.
+- SKIP grants +5 INSIGHT. This is intentionally a meaningful sacrifice because relics are scarce.
 
 ### Event
-May offer:
-- Potions.
-- Relic reroll.
-- Rare relic purchase for INSIGHT.
-- High-risk extra Elite route.
-- Unlock-related lore choice.
+Event Gates combine an optional INSIGHT market with a mandatory route decision.
+
+Prototype market:
+- **Drowned Shrine — 4 INSIGHT:** gain one random potion if a slot is available. Once per Event Gate.
+- **Whisper Tax — 6 INSIGHT:** guarantee that the next Elite relic offer contains at least one Rare-or-Eldritch slot. Once per Event Gate.
+
+The player may buy neither, one, or both before choosing the route. Future event variants may add relic rerolls, high-risk extra Elite routes, and unlock-related lore choices.
 
 ## 11. Potions
 

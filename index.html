@@ -17,7 +17,7 @@
   <div id="app" class="app">
     <header class="topbar">
       <div>
-        <div class="eyebrow">PROTOTYPE 0.1</div>
+        <div class="eyebrow">DESCEND · MERGE · SURVIVE</div>
         <div class="brand">ABYSS <span>2048</span></div>
       </div>
       <div class="top-stats">
@@ -25,6 +25,7 @@
         <div class="stat-chip insight"><span>INSIGHT</span><b id="insightLabel">0</b></div>
       </div>
     </header>
+    <div class="run-rail" aria-label="ラン進行度"><i id="runProgress"></i></div>
 
     <main class="main-shell">
       <section id="combatScreen" class="screen combat-screen is-hidden" aria-label="戦闘画面">
@@ -48,7 +49,12 @@
           </div>
         </article>
 
+        <div class="battle-brief" id="battleBrief">
+          <span>OBJECTIVE</span>
+          <strong>NEED <b id="objectiveHp">0</b> DAMAGE · <b id="objectiveMoves">0</b> MOVES LEFT</strong>
+        </div>
         <div id="ruleBanner" class="rule-banner is-hidden"></div>
+        <div id="combatCoach" class="combat-coach is-hidden"><b>SWIPE TO MERGE</b><span>2 + 2 → 4 = 4 DAMAGE</span></div>
 
         <section class="board-wrap">
           <div id="damageFloat" class="damage-float" aria-live="polite"></div>
@@ -58,8 +64,9 @@
 
         <section class="combat-footer">
           <div class="potion-row" id="potionRow"></div>
-          <button id="relicShelfBtn" class="shelf-btn" type="button">RELICS <b id="relicCount">0</b></button>
+          <button id="relicShelfBtn" class="shelf-btn" type="button">RUN BUILD <b id="relicCount">0</b></button>
         </section>
+        <div class="build-strip" id="buildStrip">NO NUMBER UPGRADES · NO RELICS</div>
       </section>
 
       <section id="startScreen" class="screen start-screen">
@@ -84,7 +91,9 @@
           <h2 id="choiceTitle">Choose a Relic</h2>
           <p id="choiceSubtitle">ひとつだけ持ち帰れる。</p>
         </div>
+        <div id="eventActions" class="event-actions is-hidden"></div>
         <div id="choiceCards" class="choice-cards"></div>
+        <button id="choiceSkipBtn" class="choice-skip is-hidden" type="button">SKIP REWARD</button>
       </section>
 
       <section id="resultScreen" class="screen result-screen is-hidden">
@@ -93,7 +102,10 @@
         <h2 id="resultTitle">RUN ENDED</h2>
         <p id="resultText"></p>
         <div id="resultStats" class="result-stats"></div>
-        <button id="restartBtn" class="primary-btn" type="button">DESCEND AGAIN</button>
+        <div class="result-actions">
+          <button id="restartBtn" class="primary-btn" type="button">DESCEND AGAIN</button>
+          <button id="shareRunBtn" class="secondary-btn" type="button">SHARE RUN</button>
+        </div>
       </section>
     </main>
 

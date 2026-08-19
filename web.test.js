@@ -37,9 +37,17 @@ test('all game screens and primary controls exist', () => {
     'id="choiceScreen"',
     'id="resultScreen"',
     'id="board"',
+    'id="runProgress"',
+    'id="objectiveHp"',
+    'id="objectiveMoves"',
+    'id="combatCoach"',
+    'id="buildStrip"',
+    'id="choiceSkipBtn"',
     'id="startBtn"',
     'id="restartBtn"',
+    'id="shareRunBtn"',
     'id="choiceCards"',
+    'id="eventActions"',
     'id="relicDialog"'
   ].forEach(indexOfOrFail);
 });

@@ -11,9 +11,10 @@
     combat: $('#combatScreen'), start: $('#startScreen'), choice: $('#choiceScreen'), result: $('#resultScreen'),
     board: $('#board'), floor: $('#floorLabel'), insight: $('#insightLabel'), enemyType: $('#enemyType'), enemyName: $('#enemyName'),
     hpText: $('#hpText'), hpBar: $('#hpBar'), moves: $('#movesText'), rule: $('#ruleBanner'), damage: $('#damageFloat'),
-    potionRow: $('#potionRow'), relicCount: $('#relicCount'), choiceKicker: $('#choiceKicker'), choiceTitle: $('#choiceTitle'),
-    choiceSubtitle: $('#choiceSubtitle'), choiceCards: $('#choiceCards'), resultKicker: $('#resultKicker'), resultTitle: $('#resultTitle'),
-    resultText: $('#resultText'), resultStats: $('#resultStats'), resultSigil: $('#resultSigil'), toast: $('#toast'),
+    enemyCard: $('#enemyCard'), objectiveHp: $('#objectiveHp'), objectiveMoves: $('#objectiveMoves'), runProgress: $('#runProgress'),
+    combatCoach: $('#combatCoach'), buildStrip: $('#buildStrip'), potionRow: $('#potionRow'), relicCount: $('#relicCount'), choiceKicker: $('#choiceKicker'), choiceTitle: $('#choiceTitle'),
+    choiceSubtitle: $('#choiceSubtitle'), choiceCards: $('#choiceCards'), choiceSkip: $('#choiceSkipBtn'), eventActions: $('#eventActions'), resultKicker: $('#resultKicker'), resultTitle: $('#resultTitle'),
+    resultText: $('#resultText'), resultStats: $('#resultStats'), resultSigil: $('#resultSigil'), shareRun: $('#shareRunBtn'), toast: $('#toast'),
     relicDialog: $('#relicDialog'), relicList: $('#relicList')
   };
 
@@ -108,7 +109,7 @@
     board: Array(CELL_COUNT).fill(0), step: 0, screen: 'start', zone: 0, enemy: null, enemyHp: 0, enemyMaxHp: 0,
     moves: 0, movesStart: 0, movesUsed: 0, insight: 0, relics: [], potions: [], route: null, routeBonus: null,
     previousBoard: null, lastMerged: new Set(), locked: false, totalDamage: 0, enemiesDefeated: 0, maxTile: 0,
-    tileUpgrades: {}, battleFirstDamageDone: false, battleTriggered32: false, echoIchor: false, nextSpawn4: false, currentCombatOrdinal: 0
+    tileUpgrades: {}, nextEliteRare: false, eventBuys: {}, battleFirstDamageDone: false, battleTriggered32: false, echoIchor: false, nextSpawn4: false, currentCombatOrdinal: 0
   };
 
   function hasRelic(id) { return state.relics.some(r => r.id === id); }
@@ -133,6 +134,17 @@
     els.insight.textContent = state.insight;
     els.floor.textContent = state.screen === 'combat' ? `${state.currentCombatOrdinal}/12` : (state.zone ? `Z${state.zone}` : '—');
     els.relicCount.textContent = state.relics.length;
+    els.runProgress.style.width = `${Math.min(100, Math.max(0, ((state.step + (state.screen === 'result' ? 1 : 0)) / RUN_STEPS.length) * 100))}%`;
+
+    const upgrades = Object.entries(state.tileUpgrades)
+      .filter(([, level]) => level > 0)
+      .sort((a, b) => Number(a[0]) - Number(b[0]))
+      .map(([value, level]) => `${value}×${100 + level * 25}%`);
+    const relicNames = state.relics.slice(0, 2).map(r => r.name);
+    const extraRelics = state.relics.length > 2 ? `+${state.relics.length - 2} RELICS` : '';
+    const pact = state.nextEliteRare ? 'RARE PACT' : '';
+    const parts = [...upgrades, ...relicNames, pact, extraRelics].filter(Boolean);
+    els.buildStrip.textContent = parts.length ? parts.join(' · ') : 'NO NUMBER UPGRADES · NO RELICS';
   }
 
   function resetRun() {
@@ -140,7 +152,7 @@
       board: Array(CELL_COUNT).fill(0), step: 0, screen: 'start', zone: 0, enemy: null, enemyHp: 0, enemyMaxHp: 0,
       moves: 0, movesStart: 0, movesUsed: 0, insight: 0, relics: [], potions: [], route: null, routeBonus: null,
       previousBoard: null, lastMerged: new Set(), locked: false, totalDamage: 0, enemiesDefeated: 0, maxTile: 0,
-      tileUpgrades: {}, battleFirstDamageDone: false, battleTriggered32: false, echoIchor: false, nextSpawn4: false, currentCombatOrdinal: 0
+      tileUpgrades: {}, nextEliteRare: false, eventBuys: {}, battleFirstDamageDone: false, battleTriggered32: false, echoIchor: false, nextSpawn4: false, currentCombatOrdinal: 0
     });
     updateTop();
   }
@@ -235,6 +247,7 @@
 
     setupBattleBoard();
     setScreen('combat');
+    els.combatCoach.classList.toggle('is-hidden', state.currentCombatOrdinal !== 1);
     updateCombatUI();
     renderBoard();
     updatePotions();
@@ -332,6 +345,11 @@
     els.damage.classList.remove('show');
     void els.damage.offsetWidth;
     els.damage.classList.add('show');
+    els.enemyCard.classList.remove('hit');
+    void els.enemyCard.offsetWidth;
+    els.enemyCard.classList.add('hit');
+    els.combatCoach.classList.add('is-hidden');
+    navigator.vibrate?.(Math.min(28, 8 + Math.floor(value / 16) * 3));
   }
 
   function updateCombatUI() {
@@ -340,6 +358,11 @@
     els.hpText.textContent = `${state.enemyHp} / ${state.enemyMaxHp}`;
     els.hpBar.style.width = `${Math.max(0, state.enemyHp / state.enemyMaxHp * 100)}%`;
     els.moves.textContent = state.moves;
+    els.objectiveHp.textContent = state.enemyHp;
+    els.objectiveMoves.textContent = state.moves;
+    const danger = state.moves <= 2 && state.enemyHp > 0;
+    els.moves.classList.toggle('moves-danger', danger);
+    els.enemyCard.classList.toggle('danger', danger);
     if (state.enemy.rule) { els.rule.textContent = state.enemy.rule; els.rule.classList.remove('is-hidden'); }
     else els.rule.classList.add('is-hidden');
     updateTop();
@@ -352,7 +375,14 @@
       const cell = document.createElement('div');
       cell.className = 'cell';
       if (value === -1) { cell.dataset.seal = 'true'; cell.title = '封印マス'; }
-      else if (value) cell.dataset.value = String(value);
+      else if (value) {
+        cell.dataset.value = String(value);
+        const boostLevel = state.tileUpgrades[value] || 0;
+        if (boostLevel > 0) {
+          cell.classList.add('boosted');
+          cell.dataset.boost = String(boostLevel);
+        }
+      }
       if (state.lastMerged.has(index)) cell.classList.add('merged');
       cell.textContent = tileDisplay(value);
       els.board.appendChild(cell);
@@ -432,21 +462,20 @@
     const picked = new Set();
     const offers = [];
     for (let n = 0; n < count; n++) {
-      let rarity = weightedRarity();
+      let rarity = (n === 0 && state.nextEliteRare) ? (Math.random() < .15 ? 'eldritch' : 'rare') : weightedRarity();
       let pool = RELICS.filter(r => r.rarity === rarity && !owned.has(r.id) && !picked.has(r.id));
       if (!pool.length) pool = RELICS.filter(r => !owned.has(r.id) && !picked.has(r.id));
       if (!pool.length) break;
       const item = rand(pool); picked.add(item.id); offers.push(item);
     }
+    if (state.nextEliteRare) state.nextEliteRare = false;
     return offers;
   }
 
-  function addSkipChoice(label = 'SKIP') {
-    const card = document.createElement('article');
-    card.className = 'choice-card skip-card';
-    card.innerHTML = `<div class="rarity">OPTIONAL</div><h3>${label}</h3><p>何も取らずに先へ進む。</p><button type="button">SKIP</button>`;
-    card.querySelector('button').addEventListener('click', advanceStep);
-    els.choiceCards.appendChild(card);
+  function configureSkip(show, label = 'SKIP REWARD', onSkip = advanceStep) {
+    els.choiceSkip.classList.toggle('is-hidden', !show);
+    els.choiceSkip.textContent = label;
+    els.choiceSkip.onclick = show ? onSkip : null;
   }
 
   function showTileUpgradeReward() {
@@ -455,14 +484,21 @@
     els.choiceTitle.textContent = 'Strengthen a Number';
     els.choiceSubtitle.textContent = 'このラン中、その数字が合体で生まれた時のダメージを強化する。';
     els.choiceCards.innerHTML = '';
+    els.eventActions.classList.add('is-hidden');
+    configureSkip(true, 'SKIP NUMBER UPGRADE · +2 INSIGHT', () => {
+      state.insight += 2;
+      updateTop();
+      toast('+2 INSIGHT');
+      advanceStep();
+    });
     const pool = tileUpgradePool(state.zone).slice().sort(() => Math.random() - .5).slice(0, 3);
     pool.forEach(value => {
       const level = state.tileUpgrades[value] || 0;
       const current = Math.round((1 + level * .25) * 100);
       const next = Math.round((1 + (level + 1) * .25) * 100);
       const card = document.createElement('article');
-      card.className = 'choice-card';
-      card.innerHTML = `<div class="rarity">NUMBER UPGRADE · LV ${level + 1}</div><h3>${value}</h3><p>${value} が合体で生成された時のダメージ：${current}% → <b>${next}%</b></p><button type="button">UPGRADE ${value}</button>`;
+      card.className = 'choice-card number-choice';
+      card.innerHTML = `<div class="rarity">NUMBER UPGRADE · LV ${level + 1}</div><h3>${value}</h3><div class="merge-equation">${value / 2} + ${value / 2} → ${value}</div><p>生成時ダメージ <span>${current}%</span> → <b>${next}%</b></p><button type="button">UPGRADE ${value}</button>`;
       card.querySelector('button').addEventListener('click', () => {
         state.tileUpgrades[value] = level + 1;
         toast(`${value} DAMAGE → ${next}%`);
@@ -470,7 +506,6 @@
       });
       els.choiceCards.appendChild(card);
     });
-    addSkipChoice('DECLINE THE GIFT');
   }
 
   function showRelicReward() {
@@ -479,6 +514,13 @@
     els.choiceTitle.textContent = 'Choose a Relic';
     els.choiceSubtitle.textContent = 'ひとつ選ぶか、何も取らずに進める。レアな遺物ほどルールそのものを曲げる。';
     els.choiceCards.innerHTML = '';
+    els.eventActions.classList.add('is-hidden');
+    configureSkip(true, 'SKIP RELIC · +5 INSIGHT', () => {
+      state.insight += 5;
+      updateTop();
+      toast('+5 INSIGHT');
+      advanceStep();
+    });
     relicOffers(3).forEach(relic => {
       const card = document.createElement('article');
       card.className = `choice-card ${relic.rarity}`;
@@ -488,15 +530,58 @@
       });
       els.choiceCards.appendChild(card);
     });
-    addSkipChoice('LEAVE THE RELIC');
+  }
+
+  function renderEventActions(zone) {
+    const key = String(state.step);
+    const potionUsed = !!state.eventBuys[`${key}:potion`];
+    const rareUsed = !!state.eventBuys[`${key}:rare`];
+    els.eventActions.classList.remove('is-hidden');
+    els.eventActions.innerHTML = `
+      <article class="event-action">
+        <span class="cost">4 INSIGHT</span>
+        <h3>Drowned Shrine</h3>
+        <p>ランダムなポーションを1個得る。</p>
+        <button type="button" data-event-buy="potion">${potionUsed ? 'TAKEN' : 'BUY POTION'}</button>
+      </article>
+      <article class="event-action">
+        <span class="cost">6 INSIGHT</span>
+        <h3>Whisper Tax</h3>
+        <p>次のエリート報酬にRare以上を1枠保証。</p>
+        <button type="button" data-event-buy="rare">${rareUsed || state.nextEliteRare ? 'BOUND' : 'MAKE PACT'}</button>
+      </article>`;
+
+    const potionButton = els.eventActions.querySelector('[data-event-buy="potion"]');
+    potionButton.disabled = potionUsed || state.insight < 4 || state.potions.length >= 2;
+    potionButton.addEventListener('click', () => {
+      state.insight -= 4;
+      state.potions.push({ ...rand(POTIONS) });
+      state.eventBuys[`${key}:potion`] = true;
+      updateTop();
+      toast('POTION ACQUIRED');
+      renderEventActions(zone);
+    });
+
+    const rareButton = els.eventActions.querySelector('[data-event-buy="rare"]');
+    rareButton.disabled = rareUsed || state.nextEliteRare || state.insight < 6;
+    rareButton.addEventListener('click', () => {
+      state.insight -= 6;
+      state.nextEliteRare = true;
+      state.eventBuys[`${key}:rare`] = true;
+      updateTop();
+      toast('NEXT ELITE: RARE+ GUARANTEED');
+      renderEventActions(zone);
+    });
   }
 
   function showRouteChoice(zone) {
     setScreen('choice');
     els.choiceKicker.textContent = `EVENT GATE · ZONE ${zone}`;
     els.choiceTitle.textContent = 'Choose the Descent';
-    els.choiceSubtitle.textContent = '選んだ道で、次に現れる敵と報酬傾向が変わる。';
+    els.choiceSubtitle.textContent = 'INSIGHTで取引してから、次に現れる敵系統を選ぶ。';
     els.choiceCards.innerHTML = '';
+    renderEventActions(zone);
+    configureSkip(false);
     ROUTES[zone].forEach(route => {
       const card = document.createElement('article');
       card.className = 'choice-card';
@@ -521,6 +606,25 @@
       <div><b>${state.maxTile || 0}</b><span>MAX TILE</span></div>
       <div><b>${state.totalDamage}</b><span>DAMAGE</span></div>`;
     updateTop();
+  }
+
+  async function shareRun() {
+    const status = state.enemiesDefeated >= 12 ? 'CLEARED' : `FLOOR ${state.currentCombatOrdinal}`;
+    const text = `ABYSS 2048 · ${status} · MAX TILE ${state.maxTile || 0} · ${state.totalDamage} DAMAGE`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'ABYSS 2048', text, url: location.href });
+        return;
+      }
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(`${text} ${location.href}`);
+        toast('RUN RESULT COPIED');
+        return;
+      }
+      toast('SHARE NOT AVAILABLE');
+    } catch (error) {
+      if (error?.name !== 'AbortError') toast('SHARE FAILED');
+    }
   }
 
   function showRelics() {
@@ -568,6 +672,7 @@
 
   $('#startBtn').addEventListener('click', startRun);
   $('#restartBtn').addEventListener('click', startRun);
+  els.shareRun.addEventListener('click', shareRun);
   $('#relicShelfBtn').addEventListener('click', showRelics);
   $('#closeRelicDialog').addEventListener('click', () => els.relicDialog.close());
 
