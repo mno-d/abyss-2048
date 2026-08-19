@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "test": "node --test engine.test.js rules.test.js web.test.js",
-    "check": "node --check engine.js && node --check rules.js && node --check game.js"
+    "test": "node --test engine.test.js rules.test.js web.test.js classic.test.js v4.test.js",
+    "check": "node --check engine.js && node --check rules.js && node --check game.js && node --check classic.js"
   }
 }

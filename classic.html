@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#faf8ef" />
+  <title>2048 — Classic Baseline</title>
+  <link rel="stylesheet" href="./classic.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="heading">
+      <h1 class="title">2048</h1>
+      <div class="scores-container">
+        <div class="score-container"><span class="label">SCORE</span><strong id="score">0</strong></div>
+        <div class="best-container"><span class="label">BEST</span><strong id="best">0</strong></div>
+      </div>
+    </header>
+
+    <section class="above-game">
+      <p class="game-intro">Join the numbers and get to the <strong>2048 tile!</strong></p>
+      <button id="newGameBtn" class="restart-button" type="button">New Game</button>
+    </section>
+
+    <section id="gameContainer" class="game-container" aria-label="2048 board">
+      <div class="game-message" id="gameMessage" aria-live="polite">
+        <p id="messageText">Game over!</p>
+        <div class="lower">
+          <button id="keepPlayingBtn" class="keep-playing-button" type="button">Keep going</button>
+          <button id="retryBtn" class="retry-button" type="button">Try again</button>
+        </div>
+      </div>
+
+      <div class="grid-container" aria-hidden="true">
+        <div class="grid-row"><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div></div>
+        <div class="grid-row"><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div></div>
+        <div class="grid-row"><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div></div>
+        <div class="grid-row"><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div></div>
+      </div>
+      <div class="tile-container" id="tileContainer"></div>
+    </section>
+
+    <p class="game-explanation"><strong class="important">HOW TO PLAY:</strong> Use your <strong>arrow keys</strong> or <strong>swipe</strong> to move the tiles. When two tiles with the same number touch, they <strong>merge into one!</strong></p>
+    <hr />
+    <p class="credit">Classic 2048-style interaction baseline for ABYSS 2048 development.</p>
+  </main>
+
+  <script src="./classic.js"></script>
+</body>
+</html>
