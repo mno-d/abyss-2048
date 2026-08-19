@@ -13,7 +13,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
+<body data-screen="start">
   <div id="app" class="app">
     <header class="topbar">
       <div>
@@ -52,6 +52,7 @@
         <div class="battle-brief" id="battleBrief">
           <span>OBJECTIVE</span>
           <strong>NEED <b id="objectiveHp">0</b> DAMAGE · <b id="objectiveMoves">0</b> MOVES LEFT</strong>
+          <em id="paceLabel">PACE —</em>
         </div>
         <div id="ruleBanner" class="rule-banner is-hidden"></div>
         <div id="combatCoach" class="combat-coach is-hidden"><b>SWIPE TO MERGE</b><span>2 + 2 → 4 = 4 DAMAGE</span></div>
@@ -75,14 +76,15 @@
           <div class="hero-orbit two"></div>
           <div class="hero-eye"></div>
         </div>
-        <div class="eyebrow">A MERGE ROGUELIKE</div>
+        <div class="eyebrow">2048 × ROGUELIKE</div>
         <h1>ABYSS<br><span>2048</span></h1>
-        <p class="lead">同じ数字を重ねる。<br>生まれた数字が、そのまま攻撃になる。</p>
+        <p class="lead">合体した数字が、そのままダメージ。<br>MOVEが尽きる前に怪物を倒せ。</p>
         <div class="rule-example">
           <span class="mini-tile">4</span><b>+</b><span class="mini-tile">4</span><b>→</b><span class="mini-tile hot">8</span><strong>8 DAMAGE</strong>
         </div>
-        <button id="startBtn" class="primary-btn" type="button">DESCEND</button>
-        <p class="microcopy">MOVEが尽きるか、盤面が詰まればそのランは終了。</p>
+        <div class="career-stats"><span>BEST <b id="bestFloor">0 / 12</b></span><span>CLEARS <b id="clearCount">0</b></span></div>
+        <button id="startBtn" class="primary-btn" type="button">ENTER THE ABYSS</button>
+        <p class="microcopy">4×4 BOARD · 15–25 MIN RUN · ONE LIFE</p>
       </section>
 
       <section id="choiceScreen" class="screen choice-screen is-hidden">

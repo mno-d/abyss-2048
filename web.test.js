@@ -6,6 +6,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+const css = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8');
+const gameJs = fs.readFileSync(path.join(__dirname, 'game.js'), 'utf8');
 
 function indexOfOrFail(text) {
   const index = html.indexOf(text);
@@ -40,12 +42,15 @@ test('all game screens and primary controls exist', () => {
     'id="runProgress"',
     'id="objectiveHp"',
     'id="objectiveMoves"',
+    'id="paceLabel"',
     'id="combatCoach"',
     'id="buildStrip"',
     'id="choiceSkipBtn"',
     'id="startBtn"',
     'id="restartBtn"',
     'id="shareRunBtn"',
+    'id="bestFloor"',
+    'id="clearCount"',
     'id="choiceCards"',
     'id="eventActions"',
     'id="relicDialog"'
@@ -55,4 +60,12 @@ test('all game screens and primary controls exist', () => {
 test('mobile viewport disables accidental page zoom during board play', () => {
   indexOfOrFail('viewport-fit=cover');
   indexOfOrFail('user-scalable=no');
+});
+
+test('v3 mobile UX shell and motion hooks are present', () => {
+  assert.match(html, /<body data-screen="start">/);
+  ['.combat-screen', '.cell.spawned', '.route-preview', '.enemy-card[data-kind="boss"]', 'prefers-reduced-motion']
+    .forEach((selector) => assert.ok(css.includes(selector), `missing UX selector: ${selector}`));
+  ['document.body.dataset.screen', 'state.lastSpawned', 'dataset.kind', 'route-preview', 'AudioContext', 'PACE', 'abyss2048-best']
+    .forEach((hook) => assert.ok(gameJs.includes(hook), `missing UX runtime hook: ${hook}`));
 });

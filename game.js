@@ -11,10 +11,10 @@
     combat: $('#combatScreen'), start: $('#startScreen'), choice: $('#choiceScreen'), result: $('#resultScreen'),
     board: $('#board'), floor: $('#floorLabel'), insight: $('#insightLabel'), enemyType: $('#enemyType'), enemyName: $('#enemyName'),
     hpText: $('#hpText'), hpBar: $('#hpBar'), moves: $('#movesText'), rule: $('#ruleBanner'), damage: $('#damageFloat'),
-    enemyCard: $('#enemyCard'), objectiveHp: $('#objectiveHp'), objectiveMoves: $('#objectiveMoves'), runProgress: $('#runProgress'),
+    enemyCard: $('#enemyCard'), objectiveHp: $('#objectiveHp'), objectiveMoves: $('#objectiveMoves'), pace: $('#paceLabel'), runProgress: $('#runProgress'),
     combatCoach: $('#combatCoach'), buildStrip: $('#buildStrip'), potionRow: $('#potionRow'), relicCount: $('#relicCount'), choiceKicker: $('#choiceKicker'), choiceTitle: $('#choiceTitle'),
     choiceSubtitle: $('#choiceSubtitle'), choiceCards: $('#choiceCards'), choiceSkip: $('#choiceSkipBtn'), eventActions: $('#eventActions'), resultKicker: $('#resultKicker'), resultTitle: $('#resultTitle'),
-    resultText: $('#resultText'), resultStats: $('#resultStats'), resultSigil: $('#resultSigil'), shareRun: $('#shareRunBtn'), toast: $('#toast'),
+    resultText: $('#resultText'), resultStats: $('#resultStats'), resultSigil: $('#resultSigil'), shareRun: $('#shareRunBtn'), bestFloor: $('#bestFloor'), clearCount: $('#clearCount'), toast: $('#toast'),
     relicDialog: $('#relicDialog'), relicList: $('#relicList')
   };
 
@@ -108,7 +108,7 @@
   const state = {
     board: Array(CELL_COUNT).fill(0), step: 0, screen: 'start', zone: 0, enemy: null, enemyHp: 0, enemyMaxHp: 0,
     moves: 0, movesStart: 0, movesUsed: 0, insight: 0, relics: [], potions: [], route: null, routeBonus: null,
-    previousBoard: null, lastMerged: new Set(), locked: false, totalDamage: 0, enemiesDefeated: 0, maxTile: 0,
+    previousBoard: null, lastMerged: new Set(), lastDirection: null, lastSpawned: -1, locked: false, totalDamage: 0, enemiesDefeated: 0, maxTile: 0,
     tileUpgrades: {}, nextEliteRare: false, eventBuys: {}, battleFirstDamageDone: false, battleTriggered32: false, echoIchor: false, nextSpawn4: false, currentCombatOrdinal: 0
   };
 
@@ -116,8 +116,34 @@
   function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
   function cloneEnemy(enemy) { return { ...enemy }; }
 
+  function loadCareer() {
+    try {
+      return {
+        best: Math.max(0, Number(localStorage.getItem('abyss2048-best')) || 0),
+        clears: Math.max(0, Number(localStorage.getItem('abyss2048-clears')) || 0)
+      };
+    } catch { return { best: 0, clears: 0 }; }
+  }
+
+  const career = loadCareer();
+  function renderCareer() {
+    els.bestFloor.textContent = `${Math.min(12, career.best)} / 12`;
+    els.clearCount.textContent = career.clears;
+  }
+
+  function recordCareer(won) {
+    career.best = Math.max(career.best, Math.min(12, state.enemiesDefeated));
+    if (won) career.clears += 1;
+    try {
+      localStorage.setItem('abyss2048-best', String(career.best));
+      localStorage.setItem('abyss2048-clears', String(career.clears));
+    } catch {}
+    renderCareer();
+  }
+
   function setScreen(name) {
     state.screen = name;
+    document.body.dataset.screen = name;
     els.start.classList.toggle('is-hidden', name !== 'start');
     els.combat.classList.toggle('is-hidden', name !== 'combat');
     els.choice.classList.toggle('is-hidden', name !== 'choice');
@@ -125,9 +151,46 @@
   }
 
   let toastTimer;
+  let audioCtx = null;
   function toast(text) {
     clearTimeout(toastTimer); els.toast.textContent = text; els.toast.classList.add('show');
     toastTimer = setTimeout(() => els.toast.classList.remove('show'), 1800);
+  }
+
+  function tone(freq, duration = .06, type = 'sine', volume = .025, delay = 0) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx ||= new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      const start = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(volume, start);
+      gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
+      osc.connect(gain).connect(audioCtx.destination);
+      osc.start(start);
+      osc.stop(start + duration);
+    } catch {}
+  }
+
+  function hitCue(value) {
+    const base = Math.min(900, 190 + Math.log2(Math.max(2, value)) * 62);
+    tone(base, .055, 'triangle', .028);
+    tone(base * 1.5, .045, 'sine', .018, .028);
+  }
+
+  function rewardCue() {
+    tone(420, .06, 'sine', .022);
+    tone(630, .08, 'triangle', .018, .045);
+  }
+
+  function victoryCue() {
+    tone(300, .07, 'triangle', .026);
+    tone(450, .08, 'triangle', .024, .055);
+    tone(675, .11, 'sine', .02, .11);
   }
 
   function updateTop() {
@@ -151,7 +214,7 @@
     Object.assign(state, {
       board: Array(CELL_COUNT).fill(0), step: 0, screen: 'start', zone: 0, enemy: null, enemyHp: 0, enemyMaxHp: 0,
       moves: 0, movesStart: 0, movesUsed: 0, insight: 0, relics: [], potions: [], route: null, routeBonus: null,
-      previousBoard: null, lastMerged: new Set(), locked: false, totalDamage: 0, enemiesDefeated: 0, maxTile: 0,
+      previousBoard: null, lastMerged: new Set(), lastDirection: null, lastSpawned: -1, locked: false, totalDamage: 0, enemiesDefeated: 0, maxTile: 0,
       tileUpgrades: {}, nextEliteRare: false, eventBuys: {}, battleFirstDamageDone: false, battleTriggered32: false, echoIchor: false, nextSpawn4: false, currentCombatOrdinal: 0
     });
     updateTop();
@@ -229,6 +292,8 @@
     state.currentCombatOrdinal += 1;
     state.enemy = cloneEnemy(enemySpec);
     state.zone = zone;
+    els.enemyCard.dataset.kind = enemySpec.kind;
+    els.enemyCard.classList.remove('defeated');
     state.movesUsed = 0;
     state.movesStart = enemySpec.moves;
     state.moves = enemySpec.moves;
@@ -313,6 +378,8 @@
     state.board = result.next;
     state.moves -= 1;
     state.movesUsed += 1;
+    state.lastDirection = dir;
+    state.lastSpawned = -1;
     state.lastMerged = new Set(result.merges.map(m => m.index));
 
     let damage = 0;
@@ -323,7 +390,7 @@
       showDamage(damage);
     }
 
-    if (randomEmptyIndex() >= 0) putTile(spawnBaseValue(false));
+    if (randomEmptyIndex() >= 0) state.lastSpawned = putTile(spawnBaseValue(false));
     if (state.enemy.special === 'sealEvery3' && state.movesUsed % 3 === 0 && state.enemyHp > 0) spawnSeal();
 
     state.maxTile = Math.max(state.maxTile, ...state.board.filter(v => v > 0));
@@ -332,6 +399,8 @@
 
     if (state.enemyHp <= 0) {
       state.locked = true;
+      els.enemyCard.classList.add('defeated');
+      victoryCue();
       state.previousBoard = state.board.map(v => v === -1 ? 0 : v);
       setTimeout(handleVictory, 380);
       return;
@@ -350,6 +419,7 @@
     els.enemyCard.classList.add('hit');
     els.combatCoach.classList.add('is-hidden');
     navigator.vibrate?.(Math.min(28, 8 + Math.floor(value / 16) * 3));
+    hitCue(value);
   }
 
   function updateCombatUI() {
@@ -360,6 +430,7 @@
     els.moves.textContent = state.moves;
     els.objectiveHp.textContent = state.enemyHp;
     els.objectiveMoves.textContent = state.moves;
+    els.pace.textContent = state.enemyHp > 0 && state.moves > 0 ? `PACE ${Math.ceil(state.enemyHp / state.moves)} / MOVE` : 'PACE —';
     const danger = state.moves <= 2 && state.enemyHp > 0;
     els.moves.classList.toggle('moves-danger', danger);
     els.enemyCard.classList.toggle('danger', danger);
@@ -383,11 +454,16 @@
           cell.dataset.boost = String(boostLevel);
         }
       }
-      if (state.lastMerged.has(index)) cell.classList.add('merged');
+      const merged = state.lastMerged.has(index);
+      if (merged) cell.classList.add('merged');
+      else if (value > 0 && state.lastDirection && index !== state.lastSpawned) cell.classList.add(`slid-${state.lastDirection}`);
+      if (index === state.lastSpawned) cell.classList.add('spawned');
       cell.textContent = tileDisplay(value);
       els.board.appendChild(cell);
     });
     state.lastMerged = new Set();
+    state.lastDirection = null;
+    state.lastSpawned = -1;
   }
 
   function potionDropChance() {
@@ -494,14 +570,15 @@
     const pool = tileUpgradePool(state.zone).slice().sort(() => Math.random() - .5).slice(0, 3);
     pool.forEach(value => {
       const level = state.tileUpgrades[value] || 0;
-      const current = Math.round((1 + level * .25) * 100);
-      const next = Math.round((1 + (level + 1) * .25) * 100);
+      const current = Math.round(value * (1 + level * .25));
+      const next = Math.round(value * (1 + (level + 1) * .25));
       const card = document.createElement('article');
       card.className = 'choice-card number-choice';
-      card.innerHTML = `<div class="rarity">NUMBER UPGRADE · LV ${level + 1}</div><h3>${value}</h3><div class="merge-equation">${value / 2} + ${value / 2} → ${value}</div><p>生成時ダメージ <span>${current}%</span> → <b>${next}%</b></p><button type="button">UPGRADE ${value}</button>`;
+      card.innerHTML = `<div class="rarity">NUMBER UPGRADE · LV ${level + 1}</div><h3>${value}</h3><div class="merge-equation">${value / 2} + ${value / 2} → ${value}</div><p><span>${current} DAMAGE</span> → <b>${next} DAMAGE</b></p><button type="button">UPGRADE</button>`;
       card.querySelector('button').addEventListener('click', () => {
         state.tileUpgrades[value] = level + 1;
-        toast(`${value} DAMAGE → ${next}%`);
+        rewardCue();
+        toast(`${value}: ${current} → ${next} DAMAGE`);
         advanceStep();
       });
       els.choiceCards.appendChild(card);
@@ -523,10 +600,12 @@
     });
     relicOffers(3).forEach(relic => {
       const card = document.createElement('article');
-      card.className = `choice-card ${relic.rarity}`;
-      card.innerHTML = `<div class="rarity">${relic.rarity.toUpperCase()}</div><h3>${relic.name}</h3><p>${relic.desc}</p><button type="button">TAKE RELIC</button>`;
+      const glyph = relic.rarity === 'eldritch' ? '◉' : relic.rarity === 'rare' ? '✦' : '◇';
+      card.className = `choice-card relic-choice ${relic.rarity}`;
+      card.dataset.glyph = glyph;
+      card.innerHTML = `<div class="rarity">${relic.rarity.toUpperCase()}</div><h3>${relic.name}</h3><p>${relic.desc}</p><button type="button">TAKE</button>`;
       card.querySelector('button').addEventListener('click', () => {
-        state.relics.push(relic); updateTop(); toast(`${relic.name} ACQUIRED`); advanceStep();
+        state.relics.push(relic); rewardCue(); updateTop(); toast(`${relic.name} ACQUIRED`); advanceStep();
       });
       els.choiceCards.appendChild(card);
     });
@@ -534,6 +613,7 @@
 
   function renderEventActions(zone) {
     const key = String(state.step);
+    els.choiceSubtitle.textContent = `INSIGHT ${state.insight} · 取引してから次の敵系統を選ぶ。`;
     const potionUsed = !!state.eventBuys[`${key}:potion`];
     const rareUsed = !!state.eventBuys[`${key}:rare`];
     els.eventActions.classList.remove('is-hidden');
@@ -556,6 +636,7 @@
     potionButton.addEventListener('click', () => {
       state.insight -= 4;
       state.potions.push({ ...rand(POTIONS) });
+      rewardCue();
       state.eventBuys[`${key}:potion`] = true;
       updateTop();
       toast('POTION ACQUIRED');
@@ -567,6 +648,7 @@
     rareButton.addEventListener('click', () => {
       state.insight -= 6;
       state.nextEliteRare = true;
+      rewardCue();
       state.eventBuys[`${key}:rare`] = true;
       updateTop();
       toast('NEXT ELITE: RARE+ GUARANTEED');
@@ -578,14 +660,15 @@
     setScreen('choice');
     els.choiceKicker.textContent = `EVENT GATE · ZONE ${zone}`;
     els.choiceTitle.textContent = 'Choose the Descent';
-    els.choiceSubtitle.textContent = 'INSIGHTで取引してから、次に現れる敵系統を選ぶ。';
+    els.choiceSubtitle.textContent = `INSIGHT ${state.insight} · 取引してから次の敵系統を選ぶ。`;
     els.choiceCards.innerHTML = '';
     renderEventActions(zone);
     configureSkip(false);
     ROUTES[zone].forEach(route => {
+      const enemy = ENEMIES[route.enemy];
       const card = document.createElement('article');
-      card.className = 'choice-card';
-      card.innerHTML = `<div class="rarity">${route.family}</div><h3>${route.title}</h3><p>${route.desc}</p><button type="button">ENTER ROUTE</button>`;
+      card.className = 'choice-card route-choice';
+      card.innerHTML = `<div class="rarity">${route.family}</div><h3>${route.title}</h3><div class="route-preview"><span>NEXT</span><b>${enemy.name}</b><strong>HP ${enemy.hp}</strong><strong>${enemy.moves} MOVES</strong></div><p>${route.desc}</p><button type="button">TAKE THIS ROUTE</button>`;
       card.querySelector('button').addEventListener('click', () => {
         state.route = route; state.routeBonus = { potionBonus: route.potionBonus || 0, insightBonus: route.insightBonus || 0 };
         state.step += 1; advanceStep();
@@ -596,6 +679,7 @@
 
   function finishRun(won, reason = '') {
     state.locked = true;
+    recordCareer(won);
     setScreen('result');
     els.resultSigil.textContent = won ? '◉' : '✦';
     els.resultKicker.textContent = won ? 'THE SLEEPER FALLS SILENT' : 'THE ABYSS CLAIMS YOU';
@@ -676,5 +760,6 @@
   $('#relicShelfBtn').addEventListener('click', showRelics);
   $('#closeRelicDialog').addEventListener('click', () => els.relicDialog.close());
 
+  renderCareer();
   resetRun();
 })();
