@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <meta name="theme-color" content="#08110f" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="description" content="数字を合体させ、その生成値で深淵の怪物を倒す2048ローグライク。" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ABYSS 2048 — Prototype</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">PROTOTYPE 0.1</div>
+        <div class="brand">ABYSS <span>2048</span></div>
+      </div>
+      <div class="top-stats">
+        <div class="stat-chip"><span>FLOOR</span><b id="floorLabel">—</b></div>
+        <div class="stat-chip insight"><span>INSIGHT</span><b id="insightLabel">0</b></div>
+      </div>
+    </header>
+
+    <main class="main-shell">
+      <section id="combatScreen" class="screen combat-screen is-hidden" aria-label="戦闘画面">
+        <article class="enemy-card" id="enemyCard">
+          <div class="enemy-portrait" aria-hidden="true">
+            <div class="sigil-ring"></div>
+            <div class="sigil-eye"></div>
+          </div>
+          <div class="enemy-copy">
+            <div class="enemy-kicker" id="enemyType">THE DROWNED</div>
+            <h1 id="enemyName">Drowned Thrall</h1>
+            <div class="enemy-bars">
+              <div class="hp-line">
+                <span>HP</span><strong id="hpText">12 / 12</strong>
+              </div>
+              <div class="hp-track"><i id="hpBar"></i></div>
+              <div class="moves-line">
+                <span>REMAINING MOVES</span><strong id="movesText">6</strong>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <div id="ruleBanner" class="rule-banner is-hidden"></div>
+
+        <section class="board-wrap">
+          <div id="damageFloat" class="damage-float" aria-live="polite"></div>
+          <div id="board" class="board" aria-label="2048盤面"></div>
+          <div class="swipe-hint">SWIPE · 矢印キーでも操作できます</div>
+        </section>
+
+        <section class="combat-footer">
+          <div class="potion-row" id="potionRow"></div>
+          <button id="relicShelfBtn" class="shelf-btn" type="button">RELICS <b id="relicCount">0</b></button>
+        </section>
+      </section>
+
+      <section id="startScreen" class="screen start-screen">
+        <div class="hero-mark" aria-hidden="true">
+          <div class="hero-orbit one"></div>
+          <div class="hero-orbit two"></div>
+          <div class="hero-eye"></div>
+        </div>
+        <div class="eyebrow">A MERGE ROGUELIKE</div>
+        <h1>ABYSS<br><span>2048</span></h1>
+        <p class="lead">同じ数字を重ねる。<br>生まれた数字が、そのまま攻撃になる。</p>
+        <div class="rule-example">
+          <span class="mini-tile">4</span><b>+</b><span class="mini-tile">4</span><b>→</b><span class="mini-tile hot">8</span><strong>8 DAMAGE</strong>
+        </div>
+        <button id="startBtn" class="primary-btn" type="button">DESCEND</button>
+        <p class="microcopy">MOVEが尽きるか、盤面が詰まればそのランは終了。</p>
+      </section>
+
+      <section id="choiceScreen" class="screen choice-screen is-hidden">
+        <div class="choice-heading">
+          <div class="eyebrow" id="choiceKicker">ELITE DEFEATED</div>
+          <h2 id="choiceTitle">Choose a Relic</h2>
+          <p id="choiceSubtitle">ひとつだけ持ち帰れる。</p>
+        </div>
+        <div id="choiceCards" class="choice-cards"></div>
+      </section>
+
+      <section id="resultScreen" class="screen result-screen is-hidden">
+        <div id="resultSigil" class="result-sigil">✦</div>
+        <div class="eyebrow" id="resultKicker">THE ABYSS CLAIMS YOU</div>
+        <h2 id="resultTitle">RUN ENDED</h2>
+        <p id="resultText"></p>
+        <div id="resultStats" class="result-stats"></div>
+        <button id="restartBtn" class="primary-btn" type="button">DESCEND AGAIN</button>
+      </section>
+    </main>
+
+    <aside id="toast" class="toast" aria-live="polite"></aside>
+
+    <dialog id="relicDialog" class="relic-dialog">
+      <div class="dialog-head">
+        <div><div class="eyebrow">YOUR RUN</div><h2>RELICS</h2></div>
+        <button id="closeRelicDialog" class="icon-btn" type="button" aria-label="閉じる">×</button>
+      </div>
+      <div id="relicList" class="relic-list"></div>
+    </dialog>
+  </div>
+
+  <script src="./engine.js"></script>
+  <script src="./rules.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>

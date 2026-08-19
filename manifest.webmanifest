@@ -1,0 +1,19 @@
+{
+  "name": "ABYSS 2048",
+  "short_name": "ABYSS 2048",
+  "description": "A mobile-first 2048 roguelike set in a cosmic-horror abyss.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07100e",
+  "theme_color": "#08110f",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
