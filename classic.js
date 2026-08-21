@@ -59,6 +59,8 @@
     }
   }
 
+  const BEST_KEY = 'classic2048-best';
+  const GAME_KEY = 'classic2048-game-state';
   const state = {
     grid: null,
     score: 0,
@@ -70,24 +72,83 @@
   };
 
   function loadBest() {
-    try { return Math.max(0, Number(localStorage.getItem('classic2048-best')) || 0); }
+    try { return Math.max(0, Number(localStorage.getItem(BEST_KEY)) || 0); }
     catch { return 0; }
   }
 
   function saveBest() {
-    try { localStorage.setItem('classic2048-best', String(state.best)); } catch {}
+    try { localStorage.setItem(BEST_KEY, String(state.best)); } catch {}
   }
 
-  function setup() {
-    state.grid = new Grid(SIZE);
-    state.score = 0;
-    state.over = false;
-    state.won = false;
-    state.keepPlaying = false;
-    state.locked = false;
-    for (let i = 0; i < START_TILES; i += 1) addRandomTile();
+  function serializeGrid() {
+    return {
+      size: SIZE,
+      cells: state.grid.cells.map((column) => column.map((tile) => tile ? {
+        position: { x: tile.x, y: tile.y },
+        value: tile.value
+      } : null))
+    };
+  }
+
+  function saveGameState() {
+    try {
+      localStorage.setItem(GAME_KEY, JSON.stringify({
+        grid: serializeGrid(),
+        score: state.score,
+        over: state.over,
+        won: state.won,
+        keepPlaying: state.keepPlaying
+      }));
+    } catch {}
+  }
+
+  function clearGameState() {
+    try { localStorage.removeItem(GAME_KEY); } catch {}
+  }
+
+  function loadGameState() {
+    try {
+      const raw = localStorage.getItem(GAME_KEY);
+      if (!raw) return null;
+      const saved = JSON.parse(raw);
+      if (!saved?.grid?.cells || saved.grid.size !== SIZE) return null;
+      return saved;
+    } catch { return null; }
+  }
+
+  function restoreGrid(savedGrid) {
+    const grid = new Grid(SIZE);
+    for (let x = 0; x < SIZE; x += 1) {
+      for (let y = 0; y < SIZE; y += 1) {
+        const savedTile = savedGrid.cells?.[x]?.[y];
+        if (savedTile) grid.insertTile(new Tile(savedTile.position || { x, y }, savedTile.value));
+      }
+    }
+    return grid;
+  }
+
+  function setup(forceNew = false) {
+    const saved = forceNew ? null : loadGameState();
+    if (saved) {
+      state.grid = restoreGrid(saved.grid);
+      state.score = Number(saved.score) || 0;
+      state.over = !!saved.over;
+      state.won = !!saved.won;
+      state.keepPlaying = !!saved.keepPlaying;
+      state.locked = false;
+    } else {
+      state.grid = new Grid(SIZE);
+      state.score = 0;
+      state.over = false;
+      state.won = false;
+      state.keepPlaying = false;
+      state.locked = false;
+      for (let i = 0; i < START_TILES; i += 1) addRandomTile();
+    }
     hideMessage();
     actuate();
+    if (state.won && !state.keepPlaying) showMessage('won');
+    else if (state.over) showMessage('over');
   }
 
   function addRandomTile() {
@@ -218,16 +279,14 @@
     }
 
     addRandomTile();
+    if (!movesAvailable()) state.over = true;
     actuate(gained);
 
-    if (state.won && !state.keepPlaying) {
-      showMessage('won');
+    if (state.over) {
+      showMessage('over');
       return;
     }
-    if (!movesAvailable()) {
-      state.over = true;
-      showMessage('over');
-    }
+    if (state.won && !state.keepPlaying) showMessage('won');
   }
 
   function positionClass(position) {
@@ -240,17 +299,21 @@
 
   function addTile(tile) {
     const wrapper = document.createElement('div');
-    const classes = ['tile', tileClass(tile.value)];
+    const inner = document.createElement('div');
+    const classes = ['tile'];
+    const innerClasses = ['tile-inner', tileClass(tile.value)];
     const current = { x: tile.x, y: tile.y };
     const previous = tile.previousPosition;
 
     if (previous) classes.push(positionClass(previous));
     else classes.push(positionClass(current));
-    if (!previous && !tile.mergedFrom) classes.push('new');
-    if (tile.mergedFrom) classes.push('merged');
+    if (!previous && !tile.mergedFrom) innerClasses.push('tile-new');
+    if (tile.mergedFrom) innerClasses.push('tile-merged');
 
     wrapper.className = classes.join(' ');
-    wrapper.textContent = tile.value;
+    inner.className = innerClasses.join(' ');
+    inner.textContent = tile.value;
+    wrapper.appendChild(inner);
 
     if (tile.mergedFrom) {
       tile.mergedFrom.forEach((source) => addTile(source));
@@ -272,9 +335,12 @@
     els.score.textContent = state.score;
     els.best.textContent = state.best;
     if (gained) scoreAddition(gained);
+    if (state.over) clearGameState();
+    else saveGameState();
   }
 
   function scoreAddition(amount) {
+    els.score.parentElement.querySelector('.score-addition')?.remove();
     const bubble = document.createElement('span');
     bubble.className = 'score-addition';
     bubble.textContent = `+${amount}`;
@@ -307,30 +373,43 @@
     const dx = event.clientX - pointer.x;
     const dy = event.clientY - pointer.y;
     pointer = null;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
     if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'right' : 'left');
     else move(dy > 0 ? 'down' : 'up');
   });
 
   document.addEventListener('keydown', (event) => {
-    const map = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
-    const direction = map[event.key];
+    const map = {
+      ArrowLeft: 'left', ArrowUp: 'up', ArrowRight: 'right', ArrowDown: 'down',
+      a: 'left', w: 'up', d: 'right', s: 'down',
+      h: 'left', k: 'up', l: 'right', j: 'down'
+    };
+    const direction = map[event.key] || map[event.key.toLowerCase?.()];
     if (!direction) return;
     event.preventDefault();
     move(direction);
   });
 
-  els.newGame.addEventListener('click', setup);
-  els.retry.addEventListener('click', setup);
+  els.newGame.addEventListener('click', () => {
+    clearGameState();
+    setup(true);
+  });
+  els.retry.addEventListener('click', () => {
+    clearGameState();
+    setup(true);
+  });
   els.keepPlaying.addEventListener('click', () => {
     state.keepPlaying = true;
     hideMessage();
     if (!movesAvailable()) {
       state.over = true;
+      actuate();
       showMessage('over');
+      return;
     }
+    saveGameState();
   });
 
   els.best.textContent = state.best;
-  setup();
+  setup(false);
 })();
