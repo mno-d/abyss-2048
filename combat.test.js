@@ -19,6 +19,8 @@ test('enemy feedback stays outside the classic 2048 board',()=>{
   assert.ok(html.indexOf('id="enemySprite"') < html.indexOf('class="game-container"'));
   assert.ok(js.includes("els.enemy.classList.add('hit')"));
   assert.ok(js.includes("els.enemy.classList.add('dead')"));
+  assert.ok(html.includes('./assets/enemies/drowned-thrall.png'));
+  assert.ok(css.includes('image-rendering:pixelated'));
 });
 test('combat damage is exactly sum of generated merge values',()=>{
   assert.ok(js.includes('result.merges.reduce((sum, merge) => sum + merge.value, 0)'));
