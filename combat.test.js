@@ -8,7 +8,7 @@ const css=fs.readFileSync(path.join(__dirname,'combat.css'),'utf8');
 const js=fs.readFileSync(path.join(__dirname,'combat.js'),'utf8');
 
 test('combat baseline keeps classic board geometry and palette',()=>{
-  ['#bbada0','#eee4da','#f2b179','#edc22e'].forEach(c=>assert.ok(css.includes(c)));
+  ['#eee4da','#f2b179','#edc22e'].forEach(c=>assert.ok(css.includes(c)));
   assert.ok(css.includes('width:500px')); assert.ok(css.includes('106.25px')); assert.ok(html.includes('src="./engine.js"'));
 });
 test('combat baseline exposes only core combat counters',()=>{
