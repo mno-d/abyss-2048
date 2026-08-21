@@ -9,18 +9,21 @@
 </head>
 <body>
   <main class="container">
-    <header class="heading">
-      <h1 class="title">2048</h1>
-      <div class="enemy-stats" aria-label="Enemy status">
-        <div class="stat"><span>HP</span><strong id="hp">24 / 24</strong></div>
-        <div class="stat moves"><span>MOVES</span><strong id="moves">8</strong></div>
+    <section class="enemy-stage" aria-label="Enemy status">
+      <div class="enemy-topline">
+        <strong>DROWNED THRALL</strong>
+        <button id="restart" class="restart-button" type="button">New Battle</button>
       </div>
-    </header>
-
-    <div class="above-game">
-      <p class="game-intro"><strong>Drowned Thrall</strong><br><span>Merge values deal damage.</span></p>
-      <button id="restart" class="restart-button" type="button">New Battle</button>
-    </div>
+      <div class="enemy-row">
+        <div id="enemySprite" class="enemy-sprite" aria-label="Drowned Thrall"><span class="enemy-face">☠</span></div>
+        <div id="damage" class="damage" aria-live="polite"></div>
+        <div class="combat-stats">
+          <div class="stat-line hp-line"><span>HP</span><strong id="hp">24 / 24</strong></div>
+          <div class="hp-track"><div id="hpFill" class="hp-fill"></div></div>
+          <div class="stat-line move-line"><span>MOVE</span><strong id="moves">8 / 8</strong></div>
+        </div>
+      </div>
+    </section>
 
     <section class="game-container" aria-label="ABYSS 2048 combat board">
       <div class="grid-container" aria-hidden="true">
@@ -30,14 +33,13 @@
         <div class="grid-row"><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div></div>
       </div>
       <div id="tiles" class="tile-container"></div>
-      <div id="damage" class="damage" aria-live="polite"></div>
       <div id="message" class="game-message" aria-live="polite">
         <p id="messageText"></p>
         <button id="retry" class="retry-button" type="button">Try again</button>
       </div>
     </section>
 
-    <p class="game-explanation"><strong class="important">HOW TO FIGHT:</strong> Use arrow keys, WASD, HJKL, or swipe. Each merged tile deals its value as damage. Only valid moves consume a MOVE.</p>
+    <p class="game-explanation"><strong class="important">MERGE TO ATTACK.</strong> Arrow keys, WASD, HJKL, or swipe.</p>
   </main>
   <script src="./engine.js"></script>
   <script src="./combat.js"></script>

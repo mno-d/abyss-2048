@@ -5,8 +5,8 @@
   const MAX_HP = 24;
   const MAX_MOVES = 8;
   const els = {
-    hp: document.querySelector('#hp'), moves: document.querySelector('#moves'),
-    tiles: document.querySelector('#tiles'), damage: document.querySelector('#damage'),
+    hp: document.querySelector('#hp'), hpFill: document.querySelector('#hpFill'), moves: document.querySelector('#moves'),
+    tiles: document.querySelector('#tiles'), damage: document.querySelector('#damage'), enemy: document.querySelector('#enemySprite'),
     message: document.querySelector('#message'), messageText: document.querySelector('#messageText'),
     restart: document.querySelector('#restart'), retry: document.querySelector('#retry'),
     board: document.querySelector('.game-container')
@@ -28,6 +28,7 @@
     state.hp = MAX_HP; state.moves = MAX_MOVES; state.over = false;
     state.merged = new Set(); state.spawned = -1;
     spawn(); spawn();
+    els.enemy.classList.remove('hit', 'dead');
     els.message.className = 'game-message';
     render();
   }
@@ -47,18 +48,23 @@
       tile.appendChild(inner); els.tiles.appendChild(tile);
     });
     els.hp.textContent = `${state.hp} / ${MAX_HP}`;
-    els.moves.textContent = state.moves;
+    els.hpFill.style.width = `${(state.hp / MAX_HP) * 100}%`;
+    els.moves.textContent = `${state.moves} / ${MAX_MOVES}`;
     state.merged = new Set(); state.spawned = -1;
   }
   function flashDamage(value) {
     if (!value) return;
     els.damage.textContent = `-${value}`;
     els.damage.classList.remove('show');
+    els.enemy.classList.remove('hit');
     void els.damage.offsetWidth;
     els.damage.classList.add('show');
+    els.enemy.classList.add('hit');
+    window.setTimeout(() => els.enemy.classList.remove('hit'), 220);
   }
   function finish(text, won) {
     state.over = true;
+    if (won) els.enemy.classList.add('dead');
     els.messageText.textContent = text;
     els.message.className = `game-message show ${won ? 'won' : 'lost'}`;
   }

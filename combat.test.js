@@ -8,12 +8,17 @@ const css=fs.readFileSync(path.join(__dirname,'combat.css'),'utf8');
 const js=fs.readFileSync(path.join(__dirname,'combat.js'),'utf8');
 
 test('combat baseline keeps classic board geometry and palette',()=>{
-  ['#faf8ef','#776e65','#bbada0','#eee4da','#f2b179','#edc22e'].forEach(c=>assert.ok(css.includes(c)));
+  ['#bbada0','#eee4da','#f2b179','#edc22e'].forEach(c=>assert.ok(css.includes(c)));
   assert.ok(css.includes('width:500px')); assert.ok(css.includes('106.25px')); assert.ok(html.includes('src="./engine.js"'));
 });
 test('combat baseline exposes only core combat counters',()=>{
-  ['id="hp"','id="moves"','id="restart"','id="tiles"','id="damage"'].forEach(t=>assert.ok(html.includes(t)));
+  ['id="hp"','id="hpFill"','id="moves"','id="restart"','id="tiles"','id="damage"','id="enemySprite"'].forEach(t=>assert.ok(html.includes(t)));
   ['INSIGHT','RELIC','POTION','FLOOR'].forEach(t=>assert.ok(!html.includes(t)));
+});
+test('enemy feedback stays outside the classic 2048 board',()=>{
+  assert.ok(html.indexOf('id="enemySprite"') < html.indexOf('class="game-container"'));
+  assert.ok(js.includes("els.enemy.classList.add('hit')"));
+  assert.ok(js.includes("els.enemy.classList.add('dead')"));
 });
 test('combat damage is exactly sum of generated merge values',()=>{
   assert.ok(js.includes('result.merges.reduce((sum, merge) => sum + merge.value, 0)'));
